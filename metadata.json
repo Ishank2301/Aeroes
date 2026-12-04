@@ -1,0 +1,8 @@
+{
+  "name": "Aerial Object Classification & Detection",
+  "description": "Deep learning computer vision workbench for Bird vs. Drone aerial classification, YOLOv8 object detection, dataset auditing, live augmentation, model benchmarking, and Streamlit deployment deliverables.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

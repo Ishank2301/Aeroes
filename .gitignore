@@ -1,1 +1,18 @@
-# Creating a gitignore for the best purpose.
+# Dependencies & Build
+node_modules/
+dist/
+.env
+.env.local
+
+# Python & ML artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+runs/
+*.h5
+*.keras
+*.pt
+
+# Verification captures
+.playwright-cli/

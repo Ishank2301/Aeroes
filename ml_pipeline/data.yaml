@@ -1,0 +1,13 @@
+# YOLOv8 Dataset Configuration — Aerial Object Classification & Detection
+# Total images: 3,319 (Train: 2,662 | Validation: 442 | Test: 215)
+# Annotation format per .txt file: <class_id> <x_center> <y_center> <width> <height>
+
+path: ../object_detection_Dataset
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 2
+names:
+  0: bird
+  1: drone

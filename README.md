@@ -1,5 +1,11 @@
 # Aeroes — Aerial Object Classification & Detection
 
+**[Live Demo](https://ishank2301.github.io/Aeroes/)**
+
+The React and TypeScript demo uses six annotated examples. Inspect boxes, change confidence thresholds, transform images, compare reference metrics and download the Python kit. The demo uses no keys and performs no live inference.
+
+With Node.js 24, run `npm ci`, then `npm run dev` to start Express and Vite on port 3000. Set `GEMINI_API_KEY` in the server environment for uploaded images and live inference. Keep it out of client variables. Run `npm test` and `npm run lint`. For a server build run `npm run build` followed by `npm start` with `NODE_ENV=production`. For Pages run `npm run build:demo` and publish the contents of `dist-demo/` to `gh-pages`.
+
 <p align="center">
   <strong>Deep Learning Computer Vision Suite for Real-Time Bird vs. Drone Classification &amp; YOLOv8 Object Detection</strong>
 </p>

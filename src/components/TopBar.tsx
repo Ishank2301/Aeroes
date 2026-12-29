@@ -69,14 +69,16 @@ export function TopBar({ activeTab, onSelectTab, onTriggerUpload }: TopBarProps)
 
         {/* Zone 3: 1 primary action + mobile menu trigger */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
+          {import.meta.env.MODE === 'demo' ? (
+            <span className="hidden sm:block text-xs font-medium text-blue-700">Sample gallery</span>
+          ) : <button
             type="button"
             onClick={onTriggerUpload}
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Upload Image</span>
-          </button>
+          </button>}
 
           <button
             type="button"

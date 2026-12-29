@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "start": "node server.ts",
-    "lint": "tsc --noEmit && eslint src server.ts"
+    "start": "tsx server.ts",
+    "lint": "tsc --noEmit && eslint src server.ts",
+    "test": "tsx --test src/utils/metrics.test.ts",
+    "build:demo": "vite build --mode demo --base ./ --outDir dist-demo"
   },
   "dependencies": {
     "@google/genai": "latest",

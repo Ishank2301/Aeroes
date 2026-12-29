@@ -93,6 +93,7 @@ export function InspectorWorkspace({
   onImageAnalyzed,
   onReopenLogEntry,
 }: InspectorWorkspaceProps) {
+  const demo = import.meta.env.MODE === 'demo';
   const [mode, setMode] = useState<InferenceMode>('dual');
   const [selectedModel, setSelectedModel] = useState<ModelArchitectureId>('efficientnet_b0');
   const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.45);
@@ -273,7 +274,7 @@ export function InspectorWorkspace({
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
             Inspect aerial scenes with 224×224 Bird vs. Drone classification and YOLOv8 bounding-box
-            localization. Upload any aerial image or audit curated dataset scenes below.
+            localization. {demo ? 'Explore the bundled labels and adjust thresholds. Uploads and live inference require the local server.' : 'Upload any aerial image or audit curated dataset scenes below.'}
           </p>
         </div>
 
@@ -304,6 +305,11 @@ export function InspectorWorkspace({
       <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
         {/* Left Control & Parameter Column */}
         <aside className="bg-white border border-slate-200 rounded-lg p-5 space-y-6">
+          {demo ? (
+            <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">
+              Explore the six sample scenes below. The annotations and model benchmarks are reference data.
+            </p>
+          ) : <>
           {/* Hidden file input triggered by TopBar CTA or Dropzone */}
           <input
             ref={fileInputRef}
@@ -354,6 +360,8 @@ export function InspectorWorkspace({
               </div>
             )}
           </div>
+
+          </>}
 
           {/* Model Profile & Parameters */}
           <div className="space-y-4 pt-4 border-t border-slate-200">
@@ -424,7 +432,7 @@ export function InspectorWorkspace({
               </select>
             </div>
 
-            <button
+            {!demo && <button
               type="button"
               disabled={isAnalyzing}
               onClick={() => void handleAnalyzeActiveFrame()}
@@ -441,7 +449,7 @@ export function InspectorWorkspace({
                   <span>Run Live AI Detection</span>
                 </>
               )}
-            </button>
+            </button>}
           </div>
 
           {/* Curated Dataset Samples */}
@@ -783,7 +791,7 @@ export function InspectorWorkspace({
 
             {inspectionLog.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
-                Run live AI detection or upload an aerial photograph to populate the session audit log.
+                {demo ? 'Live inspections are available with the local Express server.' : 'Run live AI detection or upload an aerial photograph to populate the session audit log.'}
               </div>
             ) : (
               <div className="overflow-x-auto">

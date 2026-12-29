@@ -9,7 +9,7 @@ export const AERIAL_SAMPLES: AerialSample[] = [
     groundTruth: 'drone',
     domainContext: 'security',
     resolution: '1200 x 896',
-    imageUrl: '/src/assets/images/aerial_drone_perimeter_1796362214744.jpg',
+    imageUrl: new URL('../assets/images/aerial_drone_perimeter_1796362214744.jpg', import.meta.url).href,
     description:
       'Commercial quadcopter with payload gimbal hovering above a fenced industrial facility treeline.',
     baselineResult: {
@@ -41,7 +41,7 @@ export const AERIAL_SAMPLES: AerialSample[] = [
     groundTruth: 'bird',
     domainContext: 'windfarm',
     resolution: '1200 x 896',
-    imageUrl: '/src/assets/images/aerial_bird_windfarm_1796362216844.jpg',
+    imageUrl: new URL('../assets/images/aerial_bird_windfarm_1796362216844.jpg', import.meta.url).href,
     description:
       'Soaring raptor gliding across an offshore turbine corridor under overcast maritime lighting.',
     baselineResult: {
@@ -73,7 +73,7 @@ export const AERIAL_SAMPLES: AerialSample[] = [
     groundTruth: 'bird',
     domainContext: 'airport',
     resolution: '1200 x 896',
-    imageUrl: '/src/assets/images/aerial_bird_runway_1796362217238.jpg',
+    imageUrl: new URL('../assets/images/aerial_bird_runway_1796362217238.jpg', import.meta.url).href,
     description:
       'Pair of coastal gulls crossing an active airport approach corridor ahead of control towers.',
     baselineResult: {
@@ -113,7 +113,7 @@ export const AERIAL_SAMPLES: AerialSample[] = [
     groundTruth: 'drone',
     domainContext: 'security',
     resolution: '1200 x 896',
-    imageUrl: '/src/assets/images/aerial_drone_hexacopter_1796362216218.jpg',
+    imageUrl: new URL('../assets/images/aerial_drone_hexacopter_1796362216218.jpg', import.meta.url).href,
     description:
       'Matte-black carbon-fiber heavy-lift hexacopter carrying an electro-optical sensor turret.',
     baselineResult: {
@@ -145,7 +145,7 @@ export const AERIAL_SAMPLES: AerialSample[] = [
     groundTruth: 'bird',
     domainContext: 'environmental',
     resolution: '1200 x 896',
-    imageUrl: '/src/assets/images/aerial_bird_eagle_1796362216680.jpg',
+    imageUrl: new URL('../assets/images/aerial_bird_eagle_1796362216680.jpg', import.meta.url).href,
     description:
       'Tagged golden eagle gliding above snow-dusted mountain peaks during migration telemetry.',
     baselineResult: {
@@ -177,7 +177,7 @@ export const AERIAL_SAMPLES: AerialSample[] = [
     groundTruth: 'drone',
     domainContext: 'security',
     resolution: '1200 x 896',
-    imageUrl: '/src/assets/images/aerial_drone_urban_1796362217469.jpg',
+    imageUrl: new URL('../assets/images/aerial_drone_urban_1796362217469.jpg', import.meta.url).href,
     description:
       'Compact consumer white quadcopter operating above dense metropolitan high-rise rooftops.',
     baselineResult: {

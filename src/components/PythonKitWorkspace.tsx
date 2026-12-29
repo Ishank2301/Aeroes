@@ -34,7 +34,7 @@ export function PythonKitWorkspace() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch('/api/deliverables');
+        const res = await fetch(import.meta.env.MODE === 'demo' ? './kit.json' : '/api/deliverables');
         if (!res.ok) {
           throw new Error(`Unable to fetch deliverables (HTTP ${res.status}).`);
         }

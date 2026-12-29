@@ -16,3 +16,4 @@ runs/
 
 # Verification captures
 .playwright-cli/
+dist-demo/

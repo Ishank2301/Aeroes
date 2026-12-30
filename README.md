@@ -1,10 +1,14 @@
 # Aeroes — Aerial Object Classification & Detection
 
-**[Live Demo](https://ishank2301.github.io/Aeroes/)**
+**[Live Demo](https://ishank-aeroes.vercel.app/) · [API health](https://ishank-aeroes.vercel.app/api/health)**
 
-The React and TypeScript demo uses six annotated examples. Inspect boxes, change confidence thresholds, transform images, compare reference metrics and download the Python kit. The demo uses no keys and performs no live inference.
+The React inspector sends image measurements to an Express API on Vercel. Sharp reads the frame dimensions and calculates mean RGB and entropy on an orientation-corrected preview up to 1,024 pixels per side. Neon PostgreSQL stores daily counts only. The server does not save uploads, filenames or classification results. Enter the owner key in the inspector to enable private operations. Reload to clear the in-memory session.
 
-With Node.js 24, run `npm ci`, then `npm run dev` to start Express and Vite on port 3000. Set `GEMINI_API_KEY` in the server environment for uploaded images and live inference. Keep it out of client variables. Run `npm test` and `npm run lint`. For a server build run `npm run build` followed by `npm start` with `NODE_ENV=production`. For Pages run `npm run build:demo` and publish the contents of `dist-demo/` to `gh-pages`.
+Gemini classification requires both a server-side key and a model. When available, select the checkbox to send a resized copy to Gemini. Provider data policies apply. Public sample annotations and benchmark values are reference material. The production client never substitutes those values for an upload result.
+
+Use Node.js 24, run `npm ci`, and copy `.env.example` to `.env`. Set `DATABASE_URL` to a private TLS PostgreSQL connection with table creation permissions. Generate an independent `AEROES_OWNER_KEY` with at least 32 random bytes per deployment. Keep all secrets server-side. Set `GEMINI_API_KEY` and `GEMINI_MODEL` only for classification. Use isolated databases and server keys for local development, preview and production.
+
+Run `npm run dev` for Vite and Express on port 3000. Check `npm run lint`, `npm test`, and `npm run build`. For local production set `NODE_ENV=production` before `npm start`. Vercel uses the included Vite configuration and the function in `api/[operation].ts`.
 
 <p align="center">
   <strong>Deep Learning Computer Vision Suite for Real-Time Bird vs. Drone Classification &amp; YOLOv8 Object Detection</strong>
@@ -298,7 +302,7 @@ Aeroes/
 ├── vite.config.ts                     # Vite 6 + Tailwind CSS v4 build configuration
 ├── eslint.config.js                   # Flat ESLint configuration
 ├── metadata.json                      # Application capability manifest
-└── .env.example                       # Environment variable template (GEMINI_API_KEY, PORT)
+└── .env.example                       # Server environment template
 ```
 
 ---
@@ -307,9 +311,13 @@ Aeroes/
 
 | Method | Endpoint | Purpose | Request / Response Summary |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health & vision readiness check | Returns `{ status: "ok", visionConfigured: boolean }`. |
+| `GET` | `/api/health` | PostgreSQL and owner configuration check | Returns status, database and visionConfigured. |
 | `GET` | `/api/deliverables` | Live repository reader for `ml_pipeline/*` | Serves all 9 allowlisted Python/YAML/Markdown files for browser viewing and download. |
-| `POST` | `/api/analyze` | Server-side aerial Bird vs. Drone vision analysis | Accepts `{ imageBase64, mimeType, mode, modelLabel }` (JPG/PNG/WebP, max 10 MB); returns structured probabilities, normalized YOLOv8 boxes, latency, and scene summary using `@google/genai` (`gemini-4-hydrogen`). |
+| `POST` | `/api/measure` | Protected image measurements | Accepts `{ imageBase64, mimeType }` with a JPEG, PNG or WebP up to 3 MB and 16 megapixels. |
+| `GET` | `/api/activity` | Protected counters | Returns today’s image measurements and classification attempts in UTC. |
+| `POST` | `/api/analyze` | Protected Gemini classification | Accepts the same input as measurement. Returns predicted scores and boxes. Limited to 30 requests per UTC day. |
+
+Protected endpoints require `Authorization: Bearer <owner-key>`. When `visionConfigured` is false, measurements remain available and the classification route returns HTTP 503.
 
 ---
 
@@ -325,9 +333,9 @@ cd Aeroes
 # 2. Install Node dependencies
 npm install
 
-# 3. Configure environment variables (required only for live /api/analyze vision inference)
+# 3. Configure server environment variables
 cp .env.example .env
-# Edit .env and set GEMINI_API_KEY=<your_api_key>
+# Set DATABASE_URL and AEROES_OWNER_KEY. Optionally set GEMINI_API_KEY and GEMINI_MODEL.
 
 # 4. Run development server on http://localhost:3000
 npm run dev

@@ -291,7 +291,7 @@ export function evaluateAirspaceAdvisory(
 }
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB
 
 export function validateImageFile(file: {
   name: string;
@@ -310,7 +310,7 @@ export function validateImageFile(file: {
   if (file.size > MAX_UPLOAD_BYTES) {
     return {
       valid: false,
-      error: `File exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB uploaded).`,
+      error: `File exceeds the 3 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB uploaded).`,
     };
   }
   return { valid: true };

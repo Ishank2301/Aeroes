@@ -7,7 +7,7 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "start": "tsx server.ts",
-    "lint": "tsc --noEmit && eslint src server.ts",
+    "lint": "tsc --noEmit && eslint src server.ts api",
     "test": "tsx --test src/utils/metrics.test.ts",
     "build:demo": "vite build --mode demo --base ./ --outDir dist-demo"
   },
@@ -15,8 +15,10 @@
     "@google/genai": "latest",
     "express": "^5.1.0",
     "lucide-react": "^0.511.0",
+    "postgres": "^4.4.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@eslint/js": "^9.27.0",

@@ -16,6 +16,7 @@ import {
   type MouseEvent,
   type RefObject,
   useMemo,
+  useEffect,
   useState,
 } from 'react';
 import { AERIAL_SAMPLES } from '../data/samples';
@@ -94,6 +95,26 @@ export function InspectorWorkspace({
   onReopenLogEntry,
 }: InspectorWorkspaceProps) {
   const demo = import.meta.env.MODE === 'demo';
+  const [owner, setOwner] = useState('');
+  const [availability, setAvailability] = useState<'checking' | 'offline' | 'measure' | 'vision'>('checking');
+  const [classify, setClassify] = useState(false);
+  const [measurement, setMeasurement] = useState<{
+    preview: string; width: number; height: number; rgb: number[]; entropy: number; measurements: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (demo) return;
+    const controller = new AbortController();
+    fetch('/api/health', { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const health = await response.json();
+        setAvailability(health.visionConfigured ? 'vision' : 'measure');
+      })
+      .catch(() => { if (!controller.signal.aborted) setAvailability('offline'); });
+    return () => controller.abort();
+  }, [demo]);
+
   const [mode, setMode] = useState<InferenceMode>('dual');
   const [selectedModel, setSelectedModel] = useState<ModelArchitectureId>('efficientnet_b0');
   const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.45);
@@ -142,21 +163,28 @@ export function InspectorWorkspace({
     filename: string,
     previewUrl: string,
   ) => {
+    if (isAnalyzing) return;
+    if (!owner.trim()) {
+      setErrorMessage('Enter your owner key before uploading an image.');
+      return;
+    }
+    setMeasurement(null);
     setIsAnalyzing(true);
     setErrorMessage(null);
     setImageLoadError(false);
 
     try {
-      const response = await fetch('/api/analyze', {
+      const options = {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64: base64DataUrl,
-          mimeType,
-          mode,
-          modelLabel: selectedModelMeta.name,
-        }),
-      });
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + owner.trim() },
+        body: JSON.stringify({ imageBase64: base64DataUrl, mimeType }),
+      };
+      const stats = await fetch('/api/measure', options);
+      const reading = await stats.json();
+      if (!stats.ok) throw new Error(reading.error || 'Image analysis failed.');
+      setMeasurement({ ...reading, preview: previewUrl });
+      if (availability !== 'vision' || !classify) return;
+      const response = await fetch('/api/analyze', options);
 
       const payload = (await response.json()) as ClassificationResult & { error?: string };
       if (!response.ok) {
@@ -274,7 +302,7 @@ export function InspectorWorkspace({
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
             Inspect aerial scenes with 224×224 Bird vs. Drone classification and YOLOv8 bounding-box
-            localization. {demo ? 'Explore the bundled labels and adjust thresholds. Uploads and live inference require the local server.' : 'Upload any aerial image or audit curated dataset scenes below.'}
+            localization. {demo ? 'Explore the bundled labels and adjust thresholds. Uploads and live inference require the local server.' : 'Measure image quality on the server or explore the annotated references below.'}
           </p>
         </div>
 
@@ -282,7 +310,7 @@ export function InspectorWorkspace({
         <div
           role="group"
           aria-label="Pipeline inference mode"
-          className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg self-start lg:self-auto"
+          className="inline-flex flex-wrap max-w-full items-center p-1 bg-slate-100 border border-slate-200 rounded-lg self-start lg:self-auto"
         >
           {MODE_OPTIONS.map((opt) => (
             <button
@@ -310,6 +338,34 @@ export function InspectorWorkspace({
               Explore the six sample scenes below. The annotations and model benchmarks are reference data.
             </p>
           ) : <>
+          <section className="space-y-3 text-sm">
+            <h2 className="font-semibold">Private image analysis</h2>
+            <p className="text-xs text-slate-600" role="status">
+              {availability === 'checking' ? 'Checking service…' : availability === 'offline'
+                ? 'Service unavailable. Reload to retry.'
+                : 'Database connected. Only daily counts are stored.'}
+            </p>
+            <label className="block text-xs font-medium">
+              Owner key
+              <input type="password" autoComplete="off" value={owner}
+                onChange={e => setOwner(e.target.value)} disabled={isAnalyzing}
+                className="block w-full mt-1 rounded border border-slate-300 p-2" />
+            </label>
+            {availability === 'vision' ?
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" checked={classify} disabled={isAnalyzing}
+                  onChange={e => setClassify(e.target.checked)} />
+                Send a resized copy to Gemini for bird or drone classification
+              </label> : availability === 'measure' &&
+                <p className="text-xs text-slate-600">Image measurements are available. Gemini classification is disabled.</p>}
+            {measurement && <div data-testid="measurement" className="rounded bg-blue-50 p-3 space-y-2 text-blue-950 text-xs" aria-live="polite">
+              <strong>Server measurements</strong>
+              <img src={measurement.preview} className="w-full max-h-36 object-contain" alt="Measured image" />
+              <p>{measurement.width} × {measurement.height} px · Mean RGB {measurement.rgb.join(', ')}</p>
+              <p>Entropy {measurement.entropy.toFixed(2)} bits · {measurement.measurements} measured today (UTC)</p>
+              <button type="button" className="underline" onClick={() => setMeasurement(null)}>Clear preview</button>
+            </div>}
+          </section>
           {/* Hidden file input triggered by TopBar CTA or Dropzone */}
           <input
             ref={fileInputRef}
@@ -340,7 +396,7 @@ export function InspectorWorkspace({
               <p className="text-xs font-medium text-slate-800">
                 Drop JPG, PNG, or WebP frame
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">Up to 10 MB · RGB aerial imagery</p>
+              <p className="text-xs text-slate-500 mt-0.5">Up to 3 MB · 16 megapixels</p>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -369,7 +425,7 @@ export function InspectorWorkspace({
 
             <div className="space-y-1.5">
               <label htmlFor="model-select" className="block text-xs font-medium text-slate-700">
-                Classifier Backbone
+                Reference backbone
               </label>
               <select
                 id="model-select"
@@ -434,7 +490,7 @@ export function InspectorWorkspace({
 
             {!demo && <button
               type="button"
-              disabled={isAnalyzing}
+              disabled={isAnalyzing || !owner.trim() || availability === 'offline' || availability === 'checking'}
               onClick={() => void handleAnalyzeActiveFrame()}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-md transition-colors cursor-pointer"
             >
@@ -446,7 +502,7 @@ export function InspectorWorkspace({
               ) : (
                 <>
                   <Scan className="w-4 h-4" aria-hidden="true" />
-                  <span>Run Live AI Detection</span>
+                  <span>{classify ? 'Measure and classify' : 'Measure active image'}</span>
                 </>
               )}
             </button>}
@@ -791,7 +847,7 @@ export function InspectorWorkspace({
 
             {inspectionLog.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
-                {demo ? 'Live inspections are available with the local Express server.' : 'Run live AI detection or upload an aerial photograph to populate the session audit log.'}
+                {demo ? 'Live inspections are available with the local Express server.' : 'Only successful Gemini classifications appear here. Reload to clear this session.'}
               </div>
             ) : (
               <div className="overflow-x-auto">

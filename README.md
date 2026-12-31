@@ -2,13 +2,22 @@
 
 **[Live Demo](https://ishank-aeroes.vercel.app/) · [API health](https://ishank-aeroes.vercel.app/api/health)**
 
-The React inspector sends image measurements to an Express API on Vercel. Sharp reads the frame dimensions and calculates mean RGB and entropy on an orientation-corrected preview up to 1,024 pixels per side. Neon PostgreSQL stores daily counts only. The server does not save uploads, filenames or classification results. Enter the owner key in the inspector to enable private operations. Reload to clear the in-memory session.
+The React inspector submits an image to an authenticated Express API on Vercel for measurement. Sharp reads the frame dimensions and calculates mean RGB and entropy on an orientation-corrected preview up to 1,024 pixels per side. Neon PostgreSQL stores daily counts only. The server does not save uploads, filenames or classification results. Enter the owner key in the inspector to enable private operations. Reload to clear the in-memory session.
 
-Gemini classification requires both a server-side key and a model. When available, select the checkbox to send a resized copy to Gemini. Provider data policies apply. Public sample annotations and benchmark values are reference material. The production client never substitutes those values for an upload result.
+Gemini classification requires both a server-side key and a model. When available, select the checkbox to send a resized copy to Gemini. The API allows up to 30 classification attempts per UTC day across the deployment. It counts attempts before contacting the provider. Provider data policies apply. Public sample annotations and benchmark values are reference material. The production client never substitutes those values for an upload result.
 
 Use Node.js 24, run `npm ci`, and copy `.env.example` to `.env`. Set `DATABASE_URL` to a private TLS PostgreSQL connection with table creation permissions. Generate an independent `AEROES_OWNER_KEY` with at least 32 random bytes per deployment. Keep all secrets server-side. Set `GEMINI_API_KEY` and `GEMINI_MODEL` only for classification. Use isolated databases and server keys for local development, preview and production.
 
 Run `npm run dev` for Vite and Express on port 3000. Check `npm run lint`, `npm test`, and `npm run build`. For local production set `NODE_ENV=production` before `npm start`. Vercel uses the included Vite configuration and the function in `api/[operation].ts`.
+
+## Next-stage engineering plan
+
+[Engineering roadmap](ROADMAP.md) · Planned work in delivery order
+
+1. Cover protected image routes in integration tests.
+2. Build and test the Node service against disposable PostgreSQL.
+3. Track decode, SQL and Gemini timing separately.
+4. Add an opt-in comparison of detections against reviewed labels.
 
 <p align="center">
   <strong>Deep Learning Computer Vision Suite for Real-Time Bird vs. Drone Classification &amp; YOLOv8 Object Detection</strong>
@@ -331,7 +340,7 @@ git clone https://github.com/Ishank2301/Aeroes.git
 cd Aeroes
 
 # 2. Install Node dependencies
-npm install
+npm ci
 
 # 3. Configure server environment variables
 cp .env.example .env

@@ -14,7 +14,7 @@ Run `npm run dev` for Vite and Express on port 3000. Check `npm run lint`, `npm 
 
 [Engineering roadmap](ROADMAP.md) · Planned work in delivery order
 
-1. Cover protected image routes in integration tests.
+1. Run `npm test` with `AEROES_TEST_ADMIN_URL` pointing at a local PostgreSQL 14+ server with database creation rights. The integration suite creates and drops its own random test database. It checks upload rejection, EXIF rotation and two competing requests at 29 of 30 attempts. Without this variable the integration test is skipped. Provider errors count against the daily cap. A daily rejection includes `Retry-After` and `retryAt` for midnight UTC.
 2. Build and test the Node service against disposable PostgreSQL.
 3. Track decode, SQL and Gemini timing separately.
 4. Add an opt-in comparison of detections against reviewed labels.

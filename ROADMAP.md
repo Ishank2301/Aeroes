@@ -12,10 +12,12 @@ The phases below are planned. Each exit check must pass before the next phase. P
 
 **Test upload failures and the daily cap**
 
-- [ ] In `api/[operation].ts`, enforce the 3 MB decoded limit, 16 megapixel limit and declared image type together. Add fixtures with corrupt data, a rotated JPEG and a MIME mismatch. Check that rejected requests leave `image_activity` unchanged.
-- [ ] Keep `/api/measure` available when Gemini is disabled. Distinguish provider timeout, invalid output and exhausted quota in the UI. Return a retry time for a daily quota rejection. Document that failed provider attempts can consume quota.
+- [x] In `api/[operation].ts`, enforce the 3 MB decoded limit, 16 megapixel limit and declared image type together. Add fixtures with corrupt data, a rotated JPEG and a MIME mismatch. Check that rejected requests leave `image_activity` unchanged.
+- [x] Keep `/api/measure` available when Gemini is disabled. Distinguish provider timeout, invalid output and exhausted quota in the UI. Return a retry time for a daily quota rejection. Document that failed provider attempts can consume quota.
 
 **Exit check** — With a disposable test database and the counter at 29, two concurrent classifications allow only one provider attempt. The other returns 429. Without provider configuration the same image still yields correct dimensions and mean RGB.
+
+**Phase 1 verification** — Ten tests passed, including the local PostgreSQL tests for two concurrent requests, EXIF rotation and malformed images. The deployed inspector measured a generated PNG and updated the Neon counter. Provider failures were simulated locally. No external Gemini request was made.
 
 ## Phase 2 · Production infrastructure and CI/CD
 

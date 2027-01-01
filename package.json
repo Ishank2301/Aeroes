@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "tsx server.ts",
     "lint": "tsc --noEmit && eslint src server.ts api",
-    "test": "tsx --test src/utils/metrics.test.ts",
+    "test": "tsx --test src/utils/metrics.test.ts tests/image.test.ts",
     "build:demo": "vite build --mode demo --base ./ --outDir dist-demo"
   },
   "dependencies": {

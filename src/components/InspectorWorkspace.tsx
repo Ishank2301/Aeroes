@@ -186,8 +186,11 @@ export function InspectorWorkspace({
       if (availability !== 'vision' || !classify) return;
       const response = await fetch('/api/analyze', options);
 
-      const payload = (await response.json()) as ClassificationResult & { error?: string };
+      const payload = (await response.json()) as ClassificationResult & { error?: string; retryAt?: string };
       if (!response.ok) {
+        if (payload.retryAt) {
+          throw new Error('Daily classification limit reached. Retry at ' + new Date(payload.retryAt).toLocaleString() + '.');
+        }
         throw new Error(payload.error || `Server returned status ${response.status}.`);
       }
 
@@ -355,7 +358,7 @@ export function InspectorWorkspace({
               <label className="flex items-start gap-2 text-xs">
                 <input type="checkbox" checked={classify} disabled={isAnalyzing}
                   onChange={e => setClassify(e.target.checked)} />
-                Send a resized copy to Gemini for bird or drone classification
+                Send a resized copy to Gemini for bird or drone classification. Failed attempts also use daily quota.
               </label> : availability === 'measure' &&
                 <p className="text-xs text-slate-600">Image measurements are available. Gemini classification is disabled.</p>}
             {measurement && <div data-testid="measurement" className="rounded bg-blue-50 p-3 space-y-2 text-blue-950 text-xs" aria-live="polite">

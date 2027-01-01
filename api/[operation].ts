@@ -11,6 +11,7 @@ import type { AerialClass, ClassificationResult, DetectionItem, PythonDeliverabl
 const app = express();
 export default app;
 app.disable('x-powered-by');
+app.locals.createVision = (apiKey: string) => new GoogleGenAI({ apiKey, httpOptions: { timeout: 30000 } });
 const maxBytes = 3 * 1024 * 1024;
 
 let pool: ReturnType<typeof postgres> | undefined;
@@ -103,19 +104,28 @@ app.post(['/api/measure', '/api/analyze'], checkOwner, express.json({ limit: '42
     res.status(400).json({ error: 'Use a JPEG, PNG or WebP image.' });
     return;
   }
+  if (imageBase64.startsWith('data:') && !imageBase64.startsWith('data:' + mimeType + ';base64,')) {
+    res.status(422).json({ error: 'The image type does not match its data URL.' });
+    return;
+  }
   const data = imageBase64.replace(/^data:image\/(jpeg|webp|png);base64,/, '');
   if (!data || data.length > Math.ceil(maxBytes / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
     res.status(400).json({ error: 'Use a valid image up to 3 MB.' });
     return;
   }
   const buffer = Buffer.from(data, 'base64');
+  if (buffer.length > maxBytes || buffer.toString('base64') !== data) {
+    res.status(400).json({ error: 'Invalid image encoding or size.' });
+    return;
+  }
   let frame;
   let dimensions;
   try {
     const image = sharp(buffer, { limitInputPixels: 16_000_000, failOn: 'error' });
     const meta = await image.metadata();
     if (mimeType !== 'image/' + meta.format || (meta.pages || 1) > 1) throw new Error('Invalid format');
-    dimensions = { width: meta.width, height: meta.height };
+    const swap = (meta.orientation ?? 1) >= 5;
+    dimensions = swap ? { width: meta.height, height: meta.width } : { width: meta.width, height: meta.height };
     frame = await image.rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#fff' }).png().toBuffer();
   } catch {
@@ -144,13 +154,17 @@ app.post(['/api/measure', '/api/analyze'], checkOwner, express.json({ limit: '42
     ON CONFLICT (day) DO UPDATE SET classifications = image_activity.classifications + 1
     WHERE image_activity.classifications < 30 RETURNING classifications`;
   if (!allowed.length) {
-    res.status(429).json({ error: 'Daily classification limit reached.' });
+    const retry = new Date();
+    retry.setUTCHours(24, 0, 0, 0);
+    res.set('Retry-After', retry.toUTCString()).status(429).json({
+      error: 'Daily classification limit reached.', retryAt: retry.toISOString(),
+    });
     return;
   }
-  const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 30000 } });
+  let received = false;
   try {
     const cleanBase64 = frame.toString('base64');
-      const response = await ai.models.generateContent({
+      const response = await app.locals.createVision(apiKey).models.generateContent({
         model,
         contents: {
           parts: [
@@ -214,6 +228,7 @@ app.post(['/api/measure', '/api/analyze'], checkOwner, express.json({ limit: '42
         },
       });
 
+      received = true;
       const rawText = (response.text ?? '').trim();
       if (!rawText) {
         res.status(502).json({ error: 'Vision model returned an empty response.' });
@@ -255,8 +270,18 @@ app.post(['/api/measure', '/api/analyze'], checkOwner, express.json({ limit: '42
       source: 'live-vision', inferenceMs: Math.round(performance.now() - started), modelName: model,
     };
     res.json(result);
-  } catch {
-    res.status(502).json({ error: 'Vision service failed. Check the model, key and quota on the server.' });
+  } catch (error) {
+    const failure = error as { name?: string; status?: number; message?: string };
+    if (received) {
+      res.status(502).json({ error: 'Vision returned invalid output. Try a different frame.' });
+    } else if (failure?.status === 429) {
+      res.status(429).json({ error: 'The Gemini provider quota is exhausted. Try again later.' });
+    } else if (failure?.status === 504 || failure?.status === 408 ||
+      /abort|timeout|timed out/i.test(String(failure?.name) + ' ' + String(failure?.message))) {
+      res.status(504).json({ error: 'Vision timed out. Your measurements are still available.' });
+    } else {
+      res.status(502).json({ error: 'Vision service unavailable. Check the model and credentials.' });
+    }
   }
 });
 

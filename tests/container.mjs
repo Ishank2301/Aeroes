@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import sharp from "sharp";
+const base = "http://127.0.0.1:3000";
+const headers = { Authorization: "Bearer " + process.env.AEROES_OWNER_KEY, "Content-Type": "application/json" };
+const image = await sharp({create:{width:113,height:67,channels:3,background:"#13d034"}}).png().toBuffer();
+const data = JSON.stringify({imageBase64:image.toString("base64"),mimeType:"image/png"});
+const request = path => fetch(base+path,{headers});
+assert.equal((await request("/")).status, 200);
+assert.equal((await request("/api/health")).status, 200);
+assert.equal((await fetch(base+"/api/measure",{method:"POST"})).status,401);
+const count = async () => (await (await request("/api/activity")).json()).measurements;
+const initial = await count();
+const result = await fetch(base+"/api/measure",{method:"POST",headers,body:data});
+assert.equal(result.status,200);
+const {width,height,rgb}=await result.json();
+assert.deepEqual([width,height,rgb],[113,67,[19,208,52]]);
+assert.equal(await count(), initial+1);

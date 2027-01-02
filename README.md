@@ -413,3 +413,11 @@ npm run build
 - [x] **Streamlit Deployment App** (`ml_pipeline/streamlit_app.py`)
 - [x] **Full-Stack Interactive Surveillance Workbench** (`server.ts`, `src/`)
 - [x] **Comprehensive Documentation & Visual Showcase** (`README.md`, `docs/screenshots/`)
+
+## Container release
+
+Export POSTGRES_PASSWORD and AEROES_OWNER_KEY as independent random hex strings of at least 32 bytes each. Run `docker compose up --build --wait`, then `npm ci && node tests/container.mjs` with Node 24. Use localhost port 3000. The integration suite measures generated pixels and checks PostgreSQL counters. Compose drops all test rows on shutdown. Neither this profile nor pull requests require a live provider. Stop with `docker compose down -v`.
+
+Before manual dispatch, set AEROES_PREVIEW_KEY as an environment secret matching only the preview owner key. Use separate Neon stores and independent keys by stage. Confirm the preview cannot access the production counter. Restore the previous Vercel alias if measurements fail.
+
+Push and pull requests run CI in GitHub Actions. To publish from the default branch, protect the production environment with reviewers, set VERCEL_TOKEN as a secret and VERCEL_ORG_ID and VERCEL_PROJECT_ID as environment variables, then manually dispatch Verify release. This builds a fresh allowlisted directory and checks Vercel preview health before production. Keep the client and server together. If a prediction or health probe fails, use Vercel rollback to restore the previous deployment.

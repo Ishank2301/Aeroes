@@ -1,0 +1,79 @@
+name: Verify release
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check service and containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          export AEROES_OWNER_KEY=$(openssl rand -hex 32)
+          export AEROES_TEST_ADMIN_URL="postgresql://postgres:$POSTGRES_PASSWORD@localhost:5433/postgres"
+          trap 'docker compose down -v; docker rm -f aeroes-test || true' EXIT
+          docker run -d --name aeroes-test -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD postgres:16-alpine
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          docker compose up --build --wait
+          node tests/container.mjs
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare allowlisted service
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          cp --parents package*.json index.html catalog.ts vite.config.ts tsconfig.json vercel.json 'api/[operation].ts' ml_pipeline/README.md ml_pipeline/data.yaml ml_pipeline/evaluate.py ml_pipeline/preprocessing.py ml_pipeline/requirements.txt ml_pipeline/streamlit_app.py ml_pipeline/train_custom_cnn.py ml_pipeline/train_transfer.py ml_pipeline/train_yolo.py "$RUNNER_TEMP/release/"
+          cp -r src "$RUNNER_TEMP/release/"
+      - name: Promote only a healthy preview
+        env:
+          AEROES_PREVIEW_KEY: ${{ secrets.AEROES_PREVIEW_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}" "${VERCEL_TOKEN:?}"
+          cd "$RUNNER_TEMP/release"
+          npm install -g vercel@69.11.0
+          url=$(vercel deploy --yes --token "$VERCEL_TOKEN")
+          vercel curl /api/health --deployment "$url" --token "$VERCEL_TOKEN" -- -fsS | python -c 'import json,sys; assert isinstance(json.load(sys.stdin),dict)'
+          : "${AEROES_PREVIEW_KEY:?}"
+          umask 077
+          printf 'Authorization: Bearer %s\n' "$AEROES_PREVIEW_KEY" > "$RUNNER_TEMP/header"
+          trap 'rm -f "$RUNNER_TEMP/header"' EXIT
+          test "$(vercel curl /api/measure --deployment "$url" --token "$VERCEL_TOKEN" -- -s -o /dev/null -w "%{http_code}" -X POST)" = 401
+          vercel curl /api/measure --deployment "$url" --token "$VERCEL_TOKEN" -- -fsS -H "@$RUNNER_TEMP/header" -H "Content-Type: application/json" --data-binary "@$GITHUB_WORKSPACE/tests/measurement.json" | python -c 'import json,sys;r=json.load(sys.stdin);assert [r["width"],r["height"],r["rgb"]]==[113,67,[19,208,52]]'
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN"

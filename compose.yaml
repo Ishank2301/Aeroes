@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    tmpfs: [/var/lib/postgresql/data]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    healthcheck:
+      test: ["CMD","pg_isready","-U","postgres"]
+      interval: 3s
+      retries: 20
+  inspector:
+    build: .
+    ports: ["127.0.0.1:3000:3000"]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      HOME: /tmp
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-}@postgres/postgres
+      AEROES_OWNER_KEY: ${AEROES_OWNER_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy

@@ -23,10 +23,12 @@ The phases below are planned. Each exit check must pass before the next phase. P
 
 **Package the inspector and its dependencies**
 
-- [ ] Add a multi-stage Node 24 Dockerfile. Build Vite assets, then run a non-root Express image with Sharp, `api/[operation].ts` and the allowlisted `ml_pipeline/` files. Bundle the entry point or retain `tsx` for `npm start`.
-- [ ] Use Docker Compose with an isolated PostgreSQL service and an ephemeral owner key. In GitHub Actions run `npm ci`, `npm run lint`, `npm test`, `npm run build` and a container integration suite. Keep live provider calls out of pull requests.
+- [x] Add a multi-stage Node 24 Dockerfile. Build Vite assets, then run a non-root Express image with Sharp, `api/[operation].ts` and the allowlisted `ml_pipeline/` files. Bundle the entry point or retain `tsx` for `npm start`.
+- [x] Use Docker Compose with an isolated PostgreSQL service and an ephemeral owner key. In GitHub Actions run `npm ci`, `npm run lint`, `npm test`, `npm run build` and a container integration suite. Keep live provider calls out of pull requests.
 
 **Exit check** — In Vercel preview verify `/api/health`, an unauthorized request and an authenticated measurement. Promote only if the preview uses its own database and key. Revert the deployment alias if measurement or counter checks fail.
+
+**Phase 2 delivery** — See [container release](README.md#container-release) for reproducible checks, deployment gates and rollback.
 
 ## Phase 3 · Observability and benchmarking
 
